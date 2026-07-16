@@ -1,0 +1,56 @@
+# 7 clinical document types (deck slide 8). `slice` marks the vertical-slice pair.
+# required / optional: taxonomy categories the generator prompt asks for.
+# weight: relative frequency in the sampling plan.
+
+doc_types:
+  discharge_summary:
+    slice: true
+    weight: 0.22
+    length_hint: "250-450 words"
+    required: [PATIENT_NAME, AGE, GENDER, UHID, ADMISSION_DATE, DISCHARGE_DATE,
+               HOSPITAL_NAME, PHYSICIAN_NAME]
+    optional: [AADHAAR, ABHA_NUMBER, MOBILE, ADDRESS, DISTRICT, STATE, PIN_CODE,
+               DOB, RELATIVE_NAME, RELATION, OCCUPATION, MRN, INSURANCE_POLICY_ID,
+               INSURANCE_CLAIM_ID, RELIGION, CASTE_COMMUNITY]
+  opd_prescription:
+    slice: true
+    weight: 0.22
+    length_hint: "80-180 words"
+    required: [PATIENT_NAME, AGE, GENDER, VISIT_DATE, PHYSICIAN_NAME, HOSPITAL_NAME]
+    optional: [UHID, MOBILE, ADDRESS, PIN_CODE, PRESCRIPTION_ID, ABHA_NUMBER, DOB,
+               EMAIL, WEB_URL]
+  asha_worker_note:
+    slice: false
+    weight: 0.12
+    length_hint: "80-160 words, informal register"
+    required: [PATIENT_NAME, AGE, GENDER, DISTRICT, VISIT_DATE]
+    optional: [MOBILE, ADDRESS, PIN_CODE, RELATIVE_NAME, RELATION, RATION_CARD,
+               OCCUPATION, LANGUAGE_SPOKEN, RELIGION]
+  lab_report:
+    slice: false
+    weight: 0.14
+    length_hint: "120-250 words, tabular values in prose"
+    required: [PATIENT_NAME, AGE, GENDER, LAB_REPORT_ID, VISIT_DATE, PHYSICIAN_NAME]
+    optional: [UHID, MRN, MOBILE, DOB, HOSPITAL_NAME, WEB_URL, EMAIL]
+  telemedicine_transcript:
+    slice: false
+    weight: 0.12
+    length_hint: "200-350 words, dialogue turns"
+    required: [PATIENT_NAME, AGE, PHYSICIAN_NAME, VISIT_DATE, MOBILE]
+    optional: [GENDER, ABHA_ADDRESS, EMAIL, IP_ADDRESS, DEVICE_ID, ADDRESS, DISTRICT,
+               LANGUAGE_SPOKEN]
+  insurance_form:
+    slice: false
+    weight: 0.10
+    length_hint: "150-280 words, form-like fields in prose"
+    required: [PATIENT_NAME, DOB, GENDER, INSURANCE_POLICY_ID, HOSPITAL_NAME,
+               ADMISSION_DATE, MOBILE, ADDRESS, PIN_CODE]
+    optional: [AADHAAR, PAN, INSURANCE_CLAIM_ID, BANK_ACCOUNT, IFSC_CODE, EMPLOYER,
+               EPFO_UAN, OCCUPATION, EMAIL, VEHICLE_REG, EPIC, DRIVING_LICENSE, PASSPORT]
+  referral_letter:
+    slice: false
+    weight: 0.08
+    length_hint: "120-220 words"
+    required: [PATIENT_NAME, AGE, GENDER, PHYSICIAN_NAME, HOSPITAL_NAME, VISIT_DATE]
+    optional: [UHID, MRN, MOBILE, DISTRICT, STATE, ADMISSION_DATE, LANDLINE,
+               BIOMETRIC_REF, PLACE_OF_BIRTH]

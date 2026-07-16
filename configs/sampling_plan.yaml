@@ -1,0 +1,25 @@
+# Sampling plan: how records are allocated across languages x doc types.
+#
+# Per language: `slice_target` (pilot) or `target` (full run) records, split across
+# doc types by the weights in doc_types.yaml (slice runs restrict to slice doc types,
+# re-normalizing weights). Personas are sampled per language; each persona yields
+# 6-10 documents (deck slide 8), so personas_needed ≈ target / docs_per_persona.
+#
+# Quality gates applied downstream (verification/judge/curation) mean raw generation
+# overshoots by `overgen_factor` to land on target after filtering.
+
+docs_per_persona: {min: 6, max: 10}
+overgen_factor: 1.3        # generate 30% extra to absorb filter losses
+seed: 20260714
+
+splits:                    # per-language record splits
+  train: 0.9
+  validation: 0.05
+  test: 0.05               # test split doubles as the held-out eval set
+
+code_switch:
+  # profile applied to tier-4 supplements: matrix language stays Indic,
+  # medical/technical terms + numerals in English/Latin
+  matrix: base_language
+  embedded: english_medical_terms
+  latin_fraction_hint: "30-60%"

@@ -1,0 +1,22 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Secrets — never commit API keys
+.env
+
+# Generated data and caches (root-level only — indic_phi/personas/data ships)
+/data/
+.pytest_cache/
+
+# Local-only artifacts (deck, reference paper, editor state)
+*.pptx
+*.pdf
+.claude/

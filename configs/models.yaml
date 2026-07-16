@@ -1,0 +1,68 @@
+# Model routing. Every backend is OpenAI-compatible (chat.completions), so switching
+# generator infrastructure = editing this file only. API keys come from env / .env.
+#
+# roles:
+#   generator — writes placeholder documents
+#   judge     — rubric scoring
+#   enricher  — persona enrichment (cheap/fast)
+
+backends:
+  nim_hosted:          # NVIDIA Build hosted NIM (primary per hackathon stack)
+    base_url: https://integrate.api.nvidia.com/v1
+    api_key_env: NVIDIA_API_KEY
+  nim_local:           # local NIM container (post-credit / on-prem path)
+    base_url: http://localhost:8000/v1
+    api_key_env: NVIDIA_API_KEY
+  vllm_local:          # vLLM/SGLang/llama.cpp server on the 3060s
+    base_url: http://localhost:8001/v1
+    api_key_env: VLLM_API_KEY          # usually unused; any placeholder works
+  sarvam:
+    base_url: https://api.sarvam.ai/v1
+    api_key_env: SARVAM_API_KEY
+  gemini:              # Gemini via its OpenAI-compatible endpoint
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai/
+    api_key_env: GEMINI_API_KEY
+  mock:                # offline deterministic mock for pipeline tests
+    base_url: mock
+    api_key_env: ""
+
+roles:
+  generator:
+    # tried in order; first backend whose key/endpoint works handles the call,
+    # per-request failures fall through to the next route. Sarvam-105B first
+    # (credits topped up 2026-07-15; spend is capped via run_batch
+    # --max-requests). It always reasons before answering and that can't be
+    # disabled, so max_tokens leaves headroom — a reasoning overrun bills its
+    # tokens but returns empty content. sarvam-m on NVIDIA Build is the free
+    # fallback; Gemini free tier is 20 req/day (dead for batch).
+    routes:
+      - {backend: sarvam, model: "sarvam-105b"}
+      - {backend: nim_hosted, model: "sarvamai/sarvam-m",
+         extra_body: {chat_template_kwargs: {enable_thinking: false}}}
+      - {backend: nim_hosted, model: "nvidia/llama-3.3-nemotron-super-49b-v1"}
+      - {backend: gemini, model: "gemini-2.5-flash"}
+    temperature: 0.85
+    max_tokens: 3072
+  judge:
+    # gemini-2.5-pro has zero free-tier quota — NIM primary, Flash fallback.
+    routes:
+      - {backend: nim_hosted, model: "nvidia/llama-3.3-nemotron-super-49b-v1"}
+      - {backend: gemini, model: "gemini-2.5-flash"}
+    temperature: 0.0
+    max_tokens: 1024
+  enricher:
+    routes:
+      - {backend: gemini, model: "gemini-2.5-flash"}
+      - {backend: nim_hosted, model: "meta/llama-3.1-8b-instruct"}
+    temperature: 0.7
+    max_tokens: 512
+  refiner:   # GDR-style anonymization rewriter (arXiv:2509.08653)
+    # sarvam-m first: Indic-native rewriting and fast enough to stay under the
+    # 120s client timeout, which nemotron-super exceeds on long docs under load
+    routes:
+      - {backend: nim_hosted, model: "sarvamai/sarvam-m",
+         extra_body: {chat_template_kwargs: {enable_thinking: false}}}
+      - {backend: nim_hosted, model: "nvidia/llama-3.3-nemotron-super-49b-v1"}
+      - {backend: gemini, model: "gemini-2.5-flash"}
+    temperature: 0.2
+    max_tokens: 4096

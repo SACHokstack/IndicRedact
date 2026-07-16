@@ -1,0 +1,33 @@
+[project]
+name = "indic-phi"
+version = "0.1.0"
+description = "Persona-grounded, span-annotated synthetic clinical PII/PHI dataset generator for 22 Indian languages (DPDP-aligned)"
+readme = "README.md"
+authors = [
+    { name = "SACHokstack", email = "sach.ab.cr7@gmail.com" }
+]
+requires-python = ">=3.12"
+license = { text = "CC-BY-4.0" }
+dependencies = [
+    "openai>=1.50",
+    "pyyaml>=6.0",
+    "pyarrow>=17.0",
+    "datasketch>=1.6",
+]
+
+[project.optional-dependencies]
+eval = ["gliner>=0.2", "torch"]
+curator = ["nemo-curator"]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["indic_phi"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

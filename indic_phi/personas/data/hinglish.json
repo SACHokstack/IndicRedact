@@ -1,0 +1,34 @@
+{
+  "language_native": "Hinglish",
+  "given_m": [
+    ["Ramesh", "Ramesh"], ["Suresh", "Suresh"], ["Rajesh", "Rajesh"], ["Amit", "Amit"],
+    ["Vijay", "Vijay"], ["Sanjay", "Sanjay"], ["Anil", "Anil"], ["Manoj", "Manoj"],
+    ["Deepak", "Deepak"], ["Ravi", "Ravi"], ["Rohit", "Rohit"], ["Vikas", "Vikas"],
+    ["Sandeep", "Sandeep"], ["Gaurav", "Gaurav"]
+  ],
+  "given_f": [
+    ["Sunita", "Sunita"], ["Geeta", "Geeta"], ["Seema", "Seema"], ["Pooja", "Pooja"],
+    ["Anjali", "Anjali"], ["Kavita", "Kavita"], ["Neha", "Neha"], ["Priya", "Priya"],
+    ["Shreya", "Shreya"], ["Ritu", "Ritu"], ["Nisha", "Nisha"], ["Payal", "Payal"]
+  ],
+  "surnames": [
+    ["Verma", "Verma"], ["Sharma", "Sharma"], ["Gupta", "Gupta"], ["Singh", "Singh"],
+    ["Yadav", "Yadav"], ["Kumar", "Kumar"], ["Mishra", "Mishra"], ["Aggarwal", "Aggarwal"],
+    ["Malhotra", "Malhotra"], ["Kapoor", "Kapoor"], ["Chawla", "Chawla"]
+  ],
+  "states": {
+    "DL": {"native": "Delhi", "districts": [["New Delhi", "110"], ["Dwarka", "110"]]},
+    "UP": {"native": "Uttar Pradesh", "districts": [["Noida", "201"], ["Ghaziabad", "201"], ["Lucknow", "226"]]},
+    "MH": {"native": "Maharashtra", "districts": [["Mumbai", "400"], ["Pune", "411"], ["Thane", "400"]]},
+    "HR": {"native": "Haryana", "districts": [["Gurgaon", "122"], ["Faridabad", "121"]]}
+  },
+  "occupations": ["software engineer", "teacher", "homemaker", "shopkeeper", "driver", "nurse", "govt employee", "accountant", "student", "retired"],
+  "religions": ["Hindu", "Muslim", "Sikh", "Christian"],
+  "gender": {"M": "Male", "F": "Female"},
+  "relations": {"father": "father", "husband": "husband", "mother": "mother", "wife": "wife", "son": "son"},
+  "house_prefixes": ["H.No.", "Flat", "Plot No."],
+  "localities": ["Gandhi Nagar", "Sector 15", "Model Town", "Shastri Nagar", "Green Park", "Vikas Puri", "Sarita Vihar"],
+  "hospital_patterns": ["District Hospital, {district}", "{district} Medical College & Hospital", "CityCare Hospital, {district}", "LifeLine Multispeciality Hospital, {district}"],
+  "physician_prefix": "Dr.",
+  "employers": ["self-employed", "private company", "State Govt", "{district} Municipal Corporation", "TechSol India Pvt Ltd"]
+}

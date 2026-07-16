@@ -1,0 +1,58 @@
+# Indic-PHI taxonomy: 46 PII/PHI categories in 3 layers (DPDP 2023 / ABDM aligned).
+# layer A = direct identifiers, B = indirect (quasi) identifiers, C = clinical PHI context.
+# Every category here must have a generator in indic_phi/identifiers/registry.py
+# (enforced by tests/test_taxonomy.py).
+
+version: "0.1"
+categories:
+  # ---------------- Layer A: direct identifiers
+  AADHAAR:          {layer: A, dpdp: direct, desc: "12-digit UIDAI number, Verhoeff-valid"}
+  PAN:              {layer: A, dpdp: direct, desc: "Permanent Account Number, entity-coded 4th letter"}
+  ABHA_NUMBER:      {layer: A, dpdp: direct, desc: "14-digit ABDM health account number"}
+  ABHA_ADDRESS:     {layer: A, dpdp: direct, desc: "ABDM health address (user@abdm)"}
+  UHID:             {layer: A, dpdp: direct, desc: "Hospital-specific unique health ID"}
+  EPIC:             {layer: A, dpdp: direct, desc: "Voter ID (3 letters + 7 digits)"}
+  RATION_CARD:      {layer: A, dpdp: direct, desc: "State ration card number"}
+  DRIVING_LICENSE:  {layer: A, dpdp: direct, desc: "State DL (state+RTO+year+serial)"}
+  PASSPORT:         {layer: A, dpdp: direct, desc: "Indian passport (letter + 7 digits)"}
+  EPFO_UAN:         {layer: A, dpdp: direct, desc: "EPFO universal account number (12 digits)"}
+  MOBILE:           {layer: A, dpdp: direct, desc: "+91 mobile (starts 6-9)"}
+  LANDLINE:         {layer: A, dpdp: direct, desc: "STD-code landline"}
+  EMAIL:            {layer: A, dpdp: direct, desc: "Personal email address"}
+  PATIENT_NAME:     {layer: A, dpdp: direct, desc: "Patient full name (native script)"}
+  DOB:              {layer: A, dpdp: direct, desc: "Date of birth"}
+  PLACE_OF_BIRTH:   {layer: A, dpdp: direct, desc: "Place of birth"}
+  GENDER:           {layer: A, dpdp: direct, desc: "Gender (native-language term)"}
+
+  # ---------------- Layer B: indirect identifiers
+  ADDRESS:          {layer: B, dpdp: indirect, desc: "House/street-level address"}
+  DISTRICT:         {layer: B, dpdp: indirect, desc: "District"}
+  STATE:            {layer: B, dpdp: indirect, desc: "State/UT"}
+  PIN_CODE:         {layer: B, dpdp: indirect, desc: "6-digit postal PIN, state-consistent"}
+  OCCUPATION:       {layer: B, dpdp: indirect, desc: "Occupation (native script)"}
+  EMPLOYER:         {layer: B, dpdp: indirect, desc: "Employer name"}
+  AGE:              {layer: B, dpdp: indirect, desc: "Age in years"}
+  RELIGION:         {layer: B, dpdp: indirect, desc: "Religion (native-language term)"}
+  CASTE_COMMUNITY:  {layer: B, dpdp: indirect, desc: "Reservation category as on forms (General/OBC/SC/ST/EWS)"}
+  IP_ADDRESS:       {layer: B, dpdp: indirect, desc: "IPv4 address"}
+  DEVICE_ID:        {layer: B, dpdp: indirect, desc: "Device IMEI (Luhn-valid)"}
+  VEHICLE_REG:      {layer: B, dpdp: indirect, desc: "Vehicle registration"}
+  LANGUAGE_SPOKEN:  {layer: B, dpdp: indirect, desc: "Language spoken (native name)"}
+  RELATIVE_NAME:    {layer: B, dpdp: indirect, desc: "Family member name"}
+  RELATION:         {layer: B, dpdp: indirect, desc: "Family relation term (native)"}
+  BIOMETRIC_REF:    {layer: B, dpdp: indirect, desc: "Reference to a biometric record"}
+
+  # ---------------- Layer C: clinical PHI context
+  MRN:                 {layer: C, dpdp: phi, desc: "Medical record number"}
+  HOSPITAL_NAME:       {layer: C, dpdp: phi, desc: "Hospital/clinic name"}
+  PHYSICIAN_NAME:      {layer: C, dpdp: phi, desc: "Treating physician name"}
+  ADMISSION_DATE:      {layer: C, dpdp: phi, desc: "Admission date (paired <= discharge)"}
+  DISCHARGE_DATE:      {layer: C, dpdp: phi, desc: "Discharge date"}
+  VISIT_DATE:          {layer: C, dpdp: phi, desc: "OPD/lab visit date"}
+  LAB_REPORT_ID:       {layer: C, dpdp: phi, desc: "Lab report identifier"}
+  PRESCRIPTION_ID:     {layer: C, dpdp: phi, desc: "Prescription identifier"}
+  INSURANCE_POLICY_ID: {layer: C, dpdp: phi, desc: "Insurance policy number"}
+  INSURANCE_CLAIM_ID:  {layer: C, dpdp: phi, desc: "Insurance claim number"}
+  WEB_URL:             {layer: C, dpdp: phi, desc: "Patient-record web URL"}
+  BANK_ACCOUNT:        {layer: C, dpdp: phi, desc: "Bank account number"}
+  IFSC_CODE:           {layer: C, dpdp: phi, desc: "Bank IFSC code"}
