@@ -14,6 +14,7 @@ wheels/
 
 # Generated data and caches (root-level only — indic_phi/personas/data ships)
 /data/
+/models/
 .pytest_cache/
 
 # Local-only artifacts (deck, reference paper, editor state)

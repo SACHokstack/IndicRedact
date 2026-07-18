@@ -13,10 +13,20 @@ dependencies = [
     "pyyaml>=6.0",
     "pyarrow>=17.0",
     "datasketch>=1.6",
+    "data-designer>=0.8",
 ]
 
 [project.optional-dependencies]
 eval = ["gliner>=0.2", "torch"]
+bench = [
+    "gliner>=0.2",
+    "torch",
+    "transformers>=4.44",
+    "datasets>=2.20",
+    "accelerate>=0.34",
+    "peft>=0.12",
+    "trl>=0.12",
+]
 curator = ["nemo-curator"]
 
 [dependency-groups]
