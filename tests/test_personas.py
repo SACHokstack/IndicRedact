@@ -5,14 +5,22 @@ import pytest
 from indic_phi import config
 from indic_phi.identifiers.registry import GENERATORS
 from indic_phi.personas import available_languages, sample_personas
+from indic_phi.personas.wordlist_check import validate_wordlist
 from indic_phi.substitution import substitute
 
-SLICE_LANGS = ["hi", "ta", "or", "hinglish"]
+# every shipped wordlist gets the full battery — new languages join automatically
+SLICE_LANGS = available_languages()
 
 
 def test_wordlists_exist_for_enabled_languages():
     enabled = set(config.languages(enabled_only=True))
     assert enabled <= set(available_languages())
+
+
+@pytest.mark.parametrize("lang", available_languages())
+def test_wordlist_valid(lang):
+    from indic_phi.personas.sampler import wordlist
+    assert validate_wordlist(wordlist(lang), lang) == []
 
 
 @pytest.mark.parametrize("lang", SLICE_LANGS)
