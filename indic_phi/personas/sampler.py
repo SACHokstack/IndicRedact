@@ -2,9 +2,10 @@
 
 Each persona carries everything its documents will substitute (names, address,
 hospital "cast", native-language terms) so document generation stays consistent.
-Wordlists live in indic_phi/personas/data/<lang>.json; the full Census-grounded
-Nemotron-Personas-India build replaces these lists at scale-out without touching
-this interface.
+Wordlists live in indic_phi/personas/data/<lang>.json. The Census-grounded
+alternative — demographics and narrative from nvidia/Nemotron-Personas-India,
+identifiers still from here — lives in nemotron.py and feeds overrides through
+sample_persona's keyword arguments.
 """
 
 from __future__ import annotations
@@ -43,19 +44,33 @@ def _sample_age(rng: random.Random) -> int:
     return rng.randint(lo, hi)
 
 
-def sample_persona(language: str, script: str, rng: random.Random, index: int) -> Persona:
+def sample_persona(
+    language: str,
+    script: str,
+    rng: random.Random,
+    index: int,
+    *,
+    state_code: str | None = None,
+    gender: str | None = None,
+    age: int | None = None,
+    occupation: str | None = None,
+) -> Persona:
+    """Overrides (from an external persona source like Nemotron-Personas-India)
+    are applied before dependent fields, so DOB matches age and the relative's
+    relation matches age/gender."""
     wl = wordlist(language)
 
-    gender = rng.choice("MF")
+    gender = gender or rng.choice("MF")
     given_native, given_roman = rng.choice(wl["given_m" if gender == "M" else "given_f"])
     surname_native, surname_roman = rng.choice(wl["surnames"])
 
-    state_code = rng.choice(list(wl["states"]))
+    if state_code is None or state_code not in wl["states"]:
+        state_code = rng.choice(list(wl["states"]))
     state = wl["states"][state_code]
     district_native, pin_prefix = rng.choice(state["districts"])
     pin = pin_prefix + f"{rng.randint(0, 999):03d}"
 
-    age = max(1, _sample_age(rng))
+    age = age if age is not None else max(1, _sample_age(rng))
     # relative: father for minors/young adults; spouse otherwise (opposite-gender lists)
     if age < 26 or rng.random() < 0.4:
         relation_key = "father"
@@ -91,7 +106,7 @@ def sample_persona(language: str, script: str, rng: random.Random, index: int) -
         surname_roman=surname_roman,
         relative_name=relative_name,
         relative_relation=wl["relations"][relation_key],
-        occupation=rng.choice(wl["occupations"]),
+        occupation=occupation or rng.choice(wl["occupations"]),
         religion=rng.choice(wl["religions"]),
         extra={
             "gender_native": wl["gender"][gender],

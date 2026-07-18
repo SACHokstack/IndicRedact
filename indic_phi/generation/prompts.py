@@ -12,7 +12,7 @@ import random
 from .. import config
 from ..schema import Persona
 
-PROMPT_VERSION = "gen-v1"
+PROMPT_VERSION = "gen-v2"  # v2: optional Nemotron persona background grounding
 
 # clinical scenario seeds (English; the model writes in the target language)
 SCENARIOS = [
@@ -101,7 +101,10 @@ def build_generator_messages(
         f"Patient context (for tone only — never write these values directly): "
         f"{persona.extra['gender_native']}, आयु/age band {persona.age // 10 * 10}s, "
         f"occupation {persona.occupation}, district {persona.district}.\n"
-        f"Clinical scenario: {rng.choice(SCENARIOS)}.\n\n"
+        + (f"Patient background (grounding only — never copy names or details "
+           f"verbatim): {persona.extra['persona_context']}\n"
+           if persona.extra.get("persona_context") else "")
+        + f"Clinical scenario: {rng.choice(SCENARIOS)}.\n\n"
         f"Placeholders to weave in naturally:\n{placeholder_lines}\n"
     )
     if feedback:

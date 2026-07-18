@@ -12,14 +12,24 @@ import hashlib
 import json
 import random
 import re
+import unicodedata
+from collections import Counter
 
 _PLACEHOLDER_LINE = re.compile(r"\{\{[A-Z][A-Z0-9_]*\}\}")
 
 
 def _native_tokens(prompt: str) -> list[str]:
-    """Non-ASCII words from the prompt (persona context) — reused as filler text."""
+    """Non-ASCII words from the prompt (persona context) — reused as filler
+    text. Only the dominant Unicode block is kept so mock documents stay
+    script-pure even when the prompt mixes scripts (e.g. the fixed आयु/age
+    label, or English narrative grounding with typographic hyphens)."""
     tokens = re.findall(r"[^\x00-\x7F][^\s,.:;()|]*", prompt)
-    return [t for t in tokens if len(t) >= 2] or ["synthetic", "clinical", "note"]
+    tokens = [t for t in tokens if len(t) >= 2 and t[0].isalpha()]
+    if not tokens:
+        return ["synthetic", "clinical", "note"]
+    block = lambda ch: unicodedata.name(ch, "?").split(" ")[0]
+    dominant = Counter(block(t[0]) for t in tokens).most_common(1)[0][0]
+    return [t for t in tokens if block(t[0]) == dominant]
 
 
 def _generator_response(prompt: str) -> str:
