@@ -1,7 +1,14 @@
-"""Dataset export: JSONL (canonical) + Parquet (analytics/HF-friendly)."""
+"""Dataset export.
+
+Release format is tabular: one Parquet per split (train/validation/test —
+`datasets.load_dataset` maps them to splits by filename) plus a flat CSV of
+the same rows for spreadsheet viewing. JSONL remains the intermediate shard
+format only; `read_release` still reads legacy JSONL releases.
+"""
 
 from __future__ import annotations
 
+import csv
 import hashlib
 import json
 from dataclasses import asdict
@@ -68,16 +75,54 @@ def write_parquet(records: list[Record], path: Path) -> None:
     pq.write_table(table, path, compression="zstd")
 
 
+def read_parquet(path: Path) -> list[Record]:
+    records = []
+    for row in pq.read_table(path).to_pylist():
+        row["generation"] = json.loads(row["generation"])
+        row["scores"] = json.loads(row["scores"])
+        records.append(Record.from_dict(row))
+    return records
+
+
+def write_csv(records: list[Record], path: Path) -> None:
+    """Flat rows-and-columns view; nested fields serialized as JSON strings."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fields = [f.name for f in _SCHEMA] + ["n_entities"]
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=fields)
+        writer.writeheader()
+        for r in records:
+            d = asdict(r)
+            d["entities"] = json.dumps(d["entities"], ensure_ascii=False)
+            d["generation"] = json.dumps(d["generation"], ensure_ascii=False)
+            d["scores"] = json.dumps(d["scores"], ensure_ascii=False)
+            d["n_entities"] = len(r.entities)
+            writer.writerow(d)
+
+
+def read_release(release_dir: Path) -> list[Record]:
+    """Load a release: split Parquets, else any Parquet, else legacy JSONL."""
+    split_files = [p for split in config.sampling_plan()["splits"]
+                   if (p := release_dir / f"{split}.parquet").exists()]
+    for paths in (split_files,
+                  sorted(release_dir.glob("*.parquet")),
+                  sorted(release_dir.glob("indic_phi_*.jsonl"))):
+        if paths:
+            reader = read_jsonl if paths[0].suffix == ".jsonl" else read_parquet
+            return [r for p in paths for r in reader(p)]
+    return []
+
+
 def export_release(records: list[Record], out_dir: Path) -> dict[str, str]:
-    """Write per-split JSONL + a single Parquet; return written paths."""
+    """Write one Parquet per split + a flat CSV; return written paths."""
     assign_splits(records)
     written = {}
     for split in sorted({r.split for r in records}):
         subset = [r for r in records if r.split == split]
-        p = out_dir / f"indic_phi_{split}.jsonl"
-        write_jsonl(subset, p)
-        written[f"jsonl_{split}"] = str(p)
-    pq_path = out_dir / "indic_phi.parquet"
-    write_parquet(records, pq_path)
-    written["parquet"] = str(pq_path)
+        p = out_dir / f"{split}.parquet"
+        write_parquet(subset, p)
+        written[f"parquet_{split}"] = str(p)
+    csv_path = out_dir / "indic_phi.csv"
+    write_csv(records, csv_path)
+    written["csv"] = str(csv_path)
     return written

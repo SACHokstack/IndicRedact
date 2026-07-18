@@ -24,7 +24,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from indic_phi.export.writer import read_jsonl
+from indic_phi.export.writer import read_release
 
 log = logging.getLogger("eval_gliner")
 
@@ -142,7 +142,7 @@ def _prf(tp: int, n_gold: int, n_pred: int) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--release", type=Path, default=Path("data/release"),
-                        help="release dir containing indic_phi_*.jsonl")
+                        help="release dir (per-split Parquet, or legacy JSONL)")
     parser.add_argument("--model", default=DEFAULT_MODEL)
     parser.add_argument("--threshold", type=float, default=DEFAULT_THRESHOLD)
     parser.add_argument("--max-docs", type=int, default=None)
@@ -151,11 +151,9 @@ def main() -> int:
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
-    records = []
-    for path in sorted(args.release.glob("indic_phi_*.jsonl")):
-        records.extend(read_jsonl(path))
+    records = read_release(args.release)
     if not records:
-        log.error("no indic_phi_*.jsonl records under %s", args.release)
+        log.error("no release records under %s", args.release)
         return 1
     if args.max_docs:
         records = records[: args.max_docs]

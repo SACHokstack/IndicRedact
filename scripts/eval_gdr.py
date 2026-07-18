@@ -30,7 +30,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from indic_phi import config
-from indic_phi.export.writer import read_jsonl
+from indic_phi.export.writer import read_release
 from indic_phi.generation import ChatClient, mock_client
 from indic_phi.refinement import GDR_PROMPTS, refine_text
 
@@ -63,11 +63,9 @@ def main() -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     config.load_dotenv()
 
-    records = []
-    for path in sorted(args.release.glob("indic_phi_*.jsonl")):
-        records.extend(read_jsonl(path))
+    records = read_release(args.release)
     if not records:
-        log.error("no indic_phi_*.jsonl records under %s", args.release)
+        log.error("no release records under %s", args.release)
         return 1
     if args.max_docs:
         records = records[: args.max_docs]
