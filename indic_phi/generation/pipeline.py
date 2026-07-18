@@ -41,6 +41,60 @@ def _validate_placeholders(text: str, required: list[str], known: set[str]) -> s
     return None
 
 
+def process_document(
+    persona: Persona,
+    doc_type: str,
+    text: str,
+    record_id: str,
+    rng: random.Random,
+    provenance: set[str] | None = None,
+    generation: dict | None = None,
+) -> tuple[Record | None, str | None]:
+    """Post-LLM half of the pipeline: validate placeholders, substitute, build Record.
+
+    Shared by the live generation loop and the Data Designer path (which brings
+    its own pre-generated documents). Returns (record, None) on success or
+    (None, rejection_reason) — the reason doubles as retry feedback.
+    """
+    known = set(config.taxonomy())
+    lang_cfg = config.languages()[persona.language]
+    required = list(config.doc_types()[doc_type]["required"])
+    text = _FENCE_RE.sub("", text).strip()
+
+    reason = _validate_placeholders(text, required, known)
+    if reason:
+        return None, reason
+
+    sub = substitute(text, persona, known, rng, provenance=provenance)
+    record = Record(
+        id=record_id,
+        language=persona.language,
+        script=lang_cfg["script"],
+        tier=lang_cfg["tier"],
+        doc_type=doc_type,
+        persona_id=persona.id,
+        text=sub.text,
+        entities=sub.entities,
+        code_switch_profile=persona.language if lang_cfg["tier"] == 4 else None,
+        generation={
+            **(generation or {}),
+            "prompt_version": PROMPT_VERSION,
+            "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        },
+    )
+    errors = record.validate_spans()
+    residual = [e for e in errors if "residual placeholder" in e]
+    if residual and len(residual) == len(errors):
+        # generator emitted brace junk that neither pre-substitution check
+        # could see (single braces, native-script placeholder names, …) —
+        # a model-output defect, so reject like the others
+        return None, ("output contained stray '{' / '}' braces; use only the "
+                      "listed {{PLACEHOLDER}} tokens and no other braces")
+    if errors:  # offset mismatch: impossible by construction — hard bug signal
+        raise AssertionError(f"span invariant violated for {record_id}: {errors}")
+    return record, None
+
+
 def generate_record(
     persona: Persona,
     doc_type: str,
@@ -52,9 +106,6 @@ def generate_record(
 ) -> Record | None:
     """Generate one span-annotated record; None if all attempts were rejected."""
     stats = stats if stats is not None else GenerationStats()
-    known = set(config.taxonomy())
-    lang_cfg = config.languages()[persona.language]
-    required = list(config.doc_types()[doc_type]["required"])
     placeholders = choose_placeholders(doc_type, rng)
 
     feedback = None
@@ -62,49 +113,20 @@ def generate_record(
         stats.attempts += 1
         messages = build_generator_messages(persona, doc_type, placeholders, rng, feedback)
         result = client.complete(messages)
-        text = _FENCE_RE.sub("", result.text).strip()
 
-        reason = _validate_placeholders(text, required, known)
-        if reason:
-            if "missing" in reason:
-                stats.rejected_missing += 1
-            else:
-                stats.rejected_unknown += 1
-            feedback = reason
-            log.debug("rejected %s (%s): %s", record_id, doc_type, reason)
-            continue
-
-        sub = substitute(text, persona, known, rng, provenance=provenance)
-        record = Record(
-            id=record_id,
-            language=persona.language,
-            script=lang_cfg["script"],
-            tier=lang_cfg["tier"],
-            doc_type=doc_type,
-            persona_id=persona.id,
-            text=sub.text,
-            entities=sub.entities,
-            code_switch_profile=persona.language if lang_cfg["tier"] == 4 else None,
-            generation={
-                "backend": result.backend,
-                "model": result.model,
-                "prompt_version": PROMPT_VERSION,
-                "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-            },
+        record, reason = process_document(
+            persona, doc_type, result.text, record_id, rng,
+            provenance=provenance,
+            generation={"backend": result.backend, "model": result.model},
         )
-        errors = record.validate_spans()
-        residual = [e for e in errors if "residual placeholder" in e]
-        if residual and len(residual) == len(errors):
-            # generator emitted brace junk that neither pre-substitution check
-            # could see (single braces, native-script placeholder names, …) —
-            # a model-output defect, so reject and retry like the others
+        if record is not None:
+            return record
+        if "missing" in reason:
+            stats.rejected_missing += 1
+        else:
             stats.rejected_unknown += 1
-            feedback = "output contained stray '{' / '}' braces; use only the listed {{PLACEHOLDER}} tokens and no other braces"
-            log.debug("rejected %s (%s): residual braces", record_id, doc_type)
-            continue
-        if errors:  # offset mismatch: impossible by construction — hard bug signal
-            raise AssertionError(f"span invariant violated for {record_id}: {errors}")
-        return record
+        feedback = reason
+        log.debug("rejected %s (%s): %s", record_id, doc_type, reason)
 
     stats.failed += 1
     return None

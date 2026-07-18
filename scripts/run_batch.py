@@ -31,7 +31,7 @@ from indic_phi.curation import audit_records, dedup, drop_flagged, filter_reason
 from indic_phi.export import export_release, write_report
 from indic_phi.generation import ChatClient, GenerationStats, generate_record, mock_client
 from indic_phi.judge import MIN_OVERALL, score_record
-from indic_phi.personas import sample_personas
+from indic_phi.personas import get_personas
 from indic_phi.export.writer import read_jsonl, write_jsonl
 from indic_phi.verification import check_script, sarvam
 
@@ -53,7 +53,8 @@ def _generate_shard(lang: str, shard_idx: int, shard_size: int, seed: int, args,
     raw_target = int(shard_size * plan["overgen_factor"])
     n_personas = max(1, raw_target // plan["docs_per_persona"]["min"] + 1)
     shard_seed = int(hashlib.sha256(f"{seed}:{lang}:{shard_idx}".encode()).hexdigest()[:8], 16)
-    personas = sample_personas(lang, lang_cfg["script"], n_personas, shard_seed)
+    personas = get_personas(lang, lang_cfg["script"], n_personas, shard_seed,
+                            getattr(args, "persona_source", "wordlist"))
     rng = random.Random(f"{seed}:{lang}:{shard_idx}:docs")
 
     # deterministic work plan first, then parallel execution: each record gets
@@ -89,6 +90,13 @@ def _generate_shard(lang: str, shard_idx: int, shard_size: int, seed: int, args,
                 records.append(record)
     funnel["generated_raw"] = len(records)
 
+    records = _screen_records(records, args, judge_client, funnel)
+    return records, provenance, {"funnel": funnel, "generation_stats": vars(stats),
+                                 "persona_source": getattr(args, "persona_source", "wordlist")}
+
+
+def _screen_records(records: list, args, judge_client, funnel: dict) -> list:
+    """Shared post-generation screening: script check -> lang-ID -> filters -> judge."""
     kept = []
     for r in records:
         result = check_script(r.text, r.script)
@@ -119,8 +127,7 @@ def _generate_shard(lang: str, shard_idx: int, shard_size: int, seed: int, args,
             verdicts = list(pool.map(lambda r: score_record(r, judge_client), records))
         records = [r for r, v in zip(records, verdicts) if v["overall"] >= MIN_OVERALL]
     funnel["judge"] = len(records)
-
-    return records, provenance, {"funnel": funnel, "generation_stats": vars(stats)}
+    return records
 
 
 def cmd_generate(args) -> int:
@@ -128,6 +135,8 @@ def cmd_generate(args) -> int:
     shards_dir.mkdir(parents=True, exist_ok=True)
     languages = args.languages or list(config.languages(enabled_only=True))
     seed = args.seed or config.sampling_plan()["seed"]
+
+    args.persona_source = "nemotron" if args.nemotron_personas else "wordlist"
 
     gen_client = mock_client("generator") if args.mock else ChatClient("generator")
     judge_client = None
@@ -165,6 +174,82 @@ def cmd_generate(args) -> int:
 
     log.info("shards done this run: %d, skipped (already complete): %d", done, skipped)
     log.info("generator usage: %s", gen_client.usage)
+    return 0
+
+
+def cmd_from_dd(args) -> int:
+    """Post-process NeMo Data Designer output into normal shards.
+
+    Data Designer generated the placeholder documents (see
+    indic_phi/generation/data_designer.py); this runs the shared back half —
+    placeholder validation, substitution, gates, judge — and writes shard files
+    that `finalize` consumes exactly like batch-generated ones. Documents that
+    fail validation are dropped (the retry-with-feedback loop is a live-path
+    feature).
+    """
+    from indic_phi.generation import process_document
+    from indic_phi.generation.data_designer import DD_META, DD_OUTPUT
+
+    meta = json.loads((args.dd_dir / DD_META).read_text(encoding="utf-8"))
+    rows = [json.loads(line) for line in
+            (args.dd_dir / DD_OUTPUT).read_text(encoding="utf-8").splitlines() if line]
+    log.info("from-dd: %d documents from %s (model %s)",
+             len(rows), args.dd_dir, meta["model"])
+
+    personas = {}
+    for lang in meta["languages"]:
+        lang_cfg = config.languages()[lang]
+        for p in get_personas(lang, lang_cfg["script"],
+                              meta["personas_per_lang"], meta["seed"],
+                              meta.get("persona_source", "wordlist")):
+            personas[p.id] = p
+
+    judge_client = None
+    if not args.skip_judge:
+        judge_client = mock_client("judge") if args.mock else ChatClient("judge")
+
+    shards_dir = args.dd_dir / "shards"
+    shards_dir.mkdir(parents=True, exist_ok=True)
+    generation_meta = {"backend": f"data_designer/{meta.get('backend', 'nim_hosted')}",
+                       "model": meta["model"]}
+
+    by_lang: dict[str, list[dict]] = {}
+    for row in rows:
+        by_lang.setdefault(row["language"], []).append(row)
+
+    for lang, lang_rows in sorted(by_lang.items()):
+        provenance: set[str] = set()
+        records, rejected = [], {"missing": 0, "unknown": 0}
+        for i, row in enumerate(lang_rows):
+            record_id = f"{lang}dd-0000-{i:04d}"
+            record, reason = process_document(
+                personas[row["persona_id"]], row["doc_type"], row["document"],
+                record_id, random.Random(f"{meta['seed']}:{record_id}"),
+                provenance=provenance, generation=generation_meta,
+            )
+            if record is not None:
+                records.append(record)
+            else:
+                rejected["missing" if "missing" in reason else "unknown"] += 1
+
+        funnel = {"generated_raw": len(records)}
+        records = _screen_records(records, args, judge_client, funnel)
+
+        shard_path = shards_dir / f"{lang}dd-0000.jsonl"
+        tmp = shard_path.with_suffix(".jsonl.tmp")
+        write_jsonl(records, tmp)
+        (shards_dir / f"{lang}dd-0000.prov.txt").write_text(
+            "\n".join(sorted(provenance)), encoding="utf-8")
+        (shards_dir / f"{lang}dd-0000.meta.json").write_text(json.dumps({
+            "source": "data_designer", "dd_documents": len(lang_rows),
+            "rejected_placeholder": rejected, "funnel": funnel,
+        }, indent=2), encoding="utf-8")
+        tmp.rename(shard_path)
+        log.info("[%s] %d dd documents -> %d records (%s)",
+                 lang, len(lang_rows), len(records), funnel)
+
+    log.info("next: uv run scripts/run_batch.py finalize --run-dir %s --out <release>",
+             args.dd_dir)
     return 0
 
 
@@ -240,7 +325,18 @@ def main() -> int:
                           "checked between shards")
     gen.add_argument("--concurrency", type=int, default=8,
                      help="parallel API calls within a shard")
+    gen.add_argument("--nemotron-personas", action="store_true",
+                     help="seed personas from nvidia/Nemotron-Personas-India "
+                          "(fetch cache first: python -m indic_phi.personas.nemotron)")
     gen.set_defaults(func=cmd_generate)
+
+    fdd = sub.add_parser("from-dd", help="post-process NeMo Data Designer output into shards")
+    fdd.add_argument("--dd-dir", type=Path, default=Path("data/dd_run"),
+                     help="directory written by indic_phi.generation.data_designer")
+    fdd.add_argument("--mock", action="store_true")
+    fdd.add_argument("--skip-judge", action="store_true")
+    fdd.add_argument("--concurrency", type=int, default=8)
+    fdd.set_defaults(func=cmd_from_dd)
 
     fin = sub.add_parser("finalize", help="merge shards -> dedup -> audit -> release")
     fin.add_argument("--run-dir", type=Path, default=Path("data/batch_v1"))
