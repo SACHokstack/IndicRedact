@@ -51,11 +51,23 @@ def identify_language(text: str) -> str | None:
 
 
 def check_language(text: str, language: str) -> dict:
-    """Language-ID gate result: {'checked': bool, 'passed': bool, 'detected': str|None}."""
+    """Language-ID gate result.
+
+    {'checked', 'passed', 'detected', 'confusable'} — a language's
+    `lid_accept` list (configs/languages.yaml) names same-script codes the
+    detector demonstrably confuses on form-style documents (hi <-> mr in
+    Devanagari); those pass here but are flagged `confusable` so the caller
+    can demand a compensating judge score."""
+    from .. import config
+
     expected = _SARVAM_CODES.get(language)
     if expected is None or not available():
-        return {"checked": False, "passed": True, "detected": None}
+        return {"checked": False, "passed": True, "detected": None,
+                "confusable": False}
     detected = identify_language(text)
     if detected is None:
-        return {"checked": False, "passed": True, "detected": None}
-    return {"checked": True, "passed": detected == expected, "detected": detected}
+        return {"checked": False, "passed": True, "detected": None,
+                "confusable": False}
+    accept = {expected} | set(config.languages()[language].get("lid_accept", []))
+    return {"checked": True, "passed": detected in accept, "detected": detected,
+            "confusable": detected != expected and detected in accept}

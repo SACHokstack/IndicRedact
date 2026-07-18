@@ -29,7 +29,9 @@ from pathlib import Path
 
 from .. import config
 from ..personas import get_personas
-from .prompts import PROMPT_VERSION, build_generator_messages, choose_placeholders
+from .prompts import (
+    PROMPT_VERSION, build_generator_messages, choose_domain, choose_placeholders,
+)
 
 MODEL_ALIAS = "indic-phi-generator"
 DD_OUTPUT = "dd_output.jsonl"
@@ -48,15 +50,19 @@ def build_seed_rows(languages: list[str], personas_per_lang: int, seed: int,
         personas = get_personas(lang, lang_cfg["script"], personas_per_lang,
                                 seed, persona_source)
         docs_per = plan["docs_per_persona"]
+        coverage: dict[str, int] = {}  # per-language coverage steering
         for persona in personas:
             for _ in range(rng.randint(docs_per["min"], docs_per["max"])):
                 doc_type = rng.choice(slice_types)
-                placeholders = choose_placeholders(doc_type, rng)
-                messages = build_generator_messages(persona, doc_type, placeholders, rng)
+                placeholders = choose_placeholders(doc_type, rng, coverage)
+                domain, scenario = choose_domain(rng)
+                messages = build_generator_messages(persona, doc_type, placeholders,
+                                                    rng, scenario=scenario)
                 rows.append({
                     "persona_id": persona.id,
                     "language": lang,
                     "doc_type": doc_type,
+                    "domain": domain,
                     "system_prompt": messages[0]["content"],
                     "user_prompt": messages[1]["content"],
                 })
@@ -180,7 +186,7 @@ def run(out_dir: Path, languages: list[str], personas_per_lang: int, seed: int,
     df = results.load_dataset()
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    keep = ["persona_id", "language", "doc_type", "document"]
+    keep = ["persona_id", "language", "doc_type", "domain", "document"]
     with open(out_dir / DD_OUTPUT, "w", encoding="utf-8") as f:
         for row in df[keep].to_dict(orient="records"):
             f.write(json.dumps(row, ensure_ascii=False) + "\n")

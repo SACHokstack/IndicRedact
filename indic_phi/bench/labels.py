@@ -61,15 +61,22 @@ TAXONOMY_TO_BENCH: dict[str, str] = {
     "WEB_URL": "url",
     "BANK_ACCOUNT": "bank account number",
     "IFSC_CODE": "bank code",
+    "VILLAGE": "village",
+    "GSTIN": "tax id number",
+    "ASHA_WORKER_NAME": "health worker name",
+    "BED_NUMBER": "bed number",
+    "WARD_NUMBER": "ward number",
+    "ENCOUNTER_ID": "patient id number",
+    "APPOINTMENT_ID": "appointment number",
 }
 
 BENCH_LABELS: list[str] = sorted(set(TAXONOMY_TO_BENCH.values()))
 
 # coarse groups for transfer arms whose gold labels are PER/LOC/ORG-grained
 GROUPS: dict[str, set[str]] = {
-    "person": {"person name", "doctor name"},
+    "person": {"person name", "doctor name", "health worker name"},
     "location": {"address", "city or district", "state", "postal code",
-                 "place of birth"},
+                 "place of birth", "village"},
     "organization": {"organization name", "hospital name"},
 }
 

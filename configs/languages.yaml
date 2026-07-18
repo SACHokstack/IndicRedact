@@ -1,12 +1,15 @@
 # 22 scheduled languages + 4 code-switched supplements, tiered per deck slide 9.
 # `enabled` marks the vertical-slice languages; scale-out flips the rest on.
 # target = records per language for the full run; slice_target = pilot run.
+# lid_accept = same-script Sarvam lang-ID codes the detector confuses on
+# form-style docs; these pass the gate flagged `confusable` and must then
+# clear judge language_quality >= 4 (see run_batch._screen_records).
 
 languages:
-  hi:        {name: Hindi,     native: "हिंदी",     script: Deva, tier: 1, target: 9000, slice_target: 150, enabled: true,  states: [UP, MP, BR, RJ, DL, HR, JH, CG, UK, HP]}
+  hi:        {name: Hindi,     native: "हिंदी",     script: Deva, tier: 1, target: 9000, slice_target: 150, enabled: true,  states: [UP, MP, BR, RJ, DL, HR, JH, CG, UK, HP], lid_accept: [mr-IN]}
   ta:        {name: Tamil,     native: "தமிழ்",     script: Taml, tier: 1, target: 9000, slice_target: 150, enabled: true,  states: [TN, PY]}
   bn:        {name: Bengali,   native: "বাংলা",     script: Beng, tier: 1, target: 9000, slice_target: 0, enabled: false, states: [WB, TR]}
-  mr:        {name: Marathi,   native: "मराठी",     script: Deva, tier: 1, target: 9000, slice_target: 0, enabled: false, states: [MH]}
+  mr:        {name: Marathi,   native: "मराठी",     script: Deva, tier: 1, target: 9000, slice_target: 0, enabled: false, states: [MH], lid_accept: [hi-IN]}
   te:        {name: Telugu,    native: "తెలుగు",    script: Telu, tier: 1, target: 9000, slice_target: 0, enabled: false, states: [AP, TS]}
   gu:        {name: Gujarati,  native: "ગુજરાતી",   script: Gujr, tier: 1, target: 9000, slice_target: 0, enabled: false, states: [GJ]}
   kn:        {name: Kannada,   native: "ಕನ್ನಡ",     script: Knda, tier: 1, target: 9000, slice_target: 0, enabled: false, states: [KA]}
@@ -15,14 +18,14 @@ languages:
   ur:        {name: Urdu,      native: "اردو",      script: Arab, tier: 1, target: 9000, slice_target: 0, enabled: false, states: [UP, TS, BR, DL]}
   or:        {name: Odia,      native: "ଓଡ଼ିଆ",     script: Orya, tier: 2, target: 2500, slice_target: 100, enabled: true,  states: [OD]}
   as:        {name: Assamese,  native: "অসমীয়া",   script: Beng, tier: 2, target: 2500, slice_target: 0, enabled: false, states: [AS]}
-  mai:       {name: Maithili,  native: "मैथिली",    script: Deva, tier: 2, target: 2500, slice_target: 0, enabled: false, states: [BR]}
-  sa:        {name: Sanskrit,  native: "संस्कृतम्",  script: Deva, tier: 2, target: 2500, slice_target: 0, enabled: false, states: [UK, HP]}
-  ne:        {name: Nepali,    native: "नेपाली",    script: Deva, tier: 2, target: 2500, slice_target: 0, enabled: false, states: [SK, WB]}
-  gom:       {name: Konkani,   native: "कोंकणी",    script: Deva, tier: 2, target: 2500, slice_target: 0, enabled: false, states: [GA]}
+  mai:       {name: Maithili,  native: "मैथिली",    script: Deva, tier: 2, target: 2500, slice_target: 0, enabled: false, states: [BR], lid_accept: [hi-IN, mr-IN]}
+  sa:        {name: Sanskrit,  native: "संस्कृतम्",  script: Deva, tier: 2, target: 2500, slice_target: 0, enabled: false, states: [UK, HP], lid_accept: [hi-IN, mr-IN]}
+  ne:        {name: Nepali,    native: "नेपाली",    script: Deva, tier: 2, target: 2500, slice_target: 0, enabled: false, states: [SK, WB], lid_accept: [hi-IN, mr-IN]}
+  gom:       {name: Konkani,   native: "कोंकणी",    script: Deva, tier: 2, target: 2500, slice_target: 0, enabled: false, states: [GA], lid_accept: [hi-IN, mr-IN]}
   sd:        {name: Sindhi,    native: "سنڌي",      script: Arab, tier: 2, target: 2500, slice_target: 0, enabled: false, states: [GJ, MH]}
   ks:        {name: Kashmiri,  native: "كٲشُر",     script: Arab, tier: 2, target: 2500, slice_target: 0, enabled: false, states: [JK]}
-  brx:       {name: Bodo,      native: "बड़ो",      script: Deva, tier: 3, target: 1500, slice_target: 0, enabled: false, states: [AS]}
-  doi:       {name: Dogri,     native: "डोगरी",     script: Deva, tier: 3, target: 1500, slice_target: 0, enabled: false, states: [JK]}
+  brx:       {name: Bodo,      native: "बड़ो",      script: Deva, tier: 3, target: 1500, slice_target: 0, enabled: false, states: [AS], lid_accept: [hi-IN, mr-IN]}
+  doi:       {name: Dogri,     native: "डोगरी",     script: Deva, tier: 3, target: 1500, slice_target: 0, enabled: false, states: [JK], lid_accept: [hi-IN, mr-IN]}
   mni:       {name: Manipuri,  native: "ꯃꯤꯇꯩꯂꯣꯟ",  script: Mtei, tier: 3, target: 1500, slice_target: 0, enabled: false, states: [MN]}
   sat:       {name: Santali,   native: "ᱥᱟᱱᱛᱟᱲᱤ",  script: Olck, tier: 3, target: 1500, slice_target: 0, enabled: false, states: [JH, WB, OD]}
   # ---- code-switched supplements (Latin-mixed clinical register)

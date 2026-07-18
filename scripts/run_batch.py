@@ -30,6 +30,7 @@ from indic_phi import config
 from indic_phi.curation import audit_records, dedup, drop_flagged, filter_reason
 from indic_phi.export import export_release, write_report
 from indic_phi.generation import ChatClient, GenerationStats, generate_record, mock_client
+from indic_phi.generation.prompts import choose_placeholders
 from indic_phi.judge import MIN_OVERALL, score_record
 from indic_phi.personas import get_personas
 from indic_phi.export.writer import read_jsonl, write_jsonl
@@ -60,19 +61,25 @@ def _generate_shard(lang: str, shard_idx: int, shard_size: int, seed: int, args,
     # deterministic work plan first, then parallel execution: each record gets
     # its own rng (seeded by record id) and its own provenance/stats to merge,
     # so concurrency never changes outputs and pipeline stages stay untouched.
+    # Placeholders are coverage-steered here (serial, per-shard counter) so
+    # rare optional categories surface regardless of thread schedule.
+    coverage: dict[str, int] = {}
     tasks = []
     for i in range(raw_target):
         persona = personas[i % len(personas)]
         doc_type = rng.choices(doc_types, weights=weights)[0]
-        tasks.append((f"{lang}-s{shard_idx:04d}-{i:04d}", persona, doc_type))
+        placeholders = choose_placeholders(doc_type, rng, coverage)
+        tasks.append((f"{lang}-s{shard_idx:04d}-{i:04d}", persona, doc_type,
+                      placeholders))
 
     def _gen_one(task):
-        record_id, persona, doc_type = task
+        record_id, persona, doc_type, placeholders = task
         local_prov: set[str] = set()
         local_stats = GenerationStats()
         record = generate_record(
             persona, doc_type, gen_client, random.Random(f"{seed}:{record_id}"),
             record_id=record_id, provenance=local_prov, stats=local_stats,
+            placeholders=placeholders,
         )
         return record, local_prov, local_stats
 
@@ -108,7 +115,8 @@ def _screen_records(records: list, args, judge_client, funnel: dict) -> list:
 
     with ThreadPoolExecutor(max_workers=args.concurrency) as pool:
         if args.mock:
-            lids = [{"checked": False, "passed": True, "detected": None} for _ in records]
+            lids = [{"checked": False, "passed": True, "detected": None,
+                     "confusable": False} for _ in records]
         else:
             lids = list(pool.map(lambda r: sarvam.check_language(r.text, r.language), records))
     kept = []
@@ -127,6 +135,18 @@ def _screen_records(records: list, args, judge_client, funnel: dict) -> list:
             verdicts = list(pool.map(lambda r: score_record(r, judge_client), records))
         records = [r for r, v in zip(records, verdicts) if v["overall"] >= MIN_OVERALL]
     funnel["judge"] = len(records)
+
+    # confusable lang-ID (same-script hi<->mr etc.) is only trusted when the
+    # judge independently confirms the language; without a judge, drop it
+    kept = []
+    for r in records:
+        if r.scores.get("lang_id", {}).get("confusable"):
+            quality = (r.scores.get("judge") or {}).get("language_quality", 0)
+            if judge_client is None or quality < 4:
+                continue
+        kept.append(r)
+    records = kept
+    funnel["confusable_judge"] = len(records)
     return records
 
 
@@ -138,7 +158,8 @@ def cmd_generate(args) -> int:
 
     args.persona_source = "nemotron" if args.nemotron_personas else "wordlist"
 
-    gen_client = mock_client("generator") if args.mock else ChatClient("generator")
+    gen_client = mock_client("generator") if args.mock else \
+        ChatClient("generator", model=getattr(args, "model", None))
     judge_client = None
     if not args.skip_judge:
         judge_client = mock_client("judge") if args.mock else ChatClient("judge")
@@ -225,7 +246,8 @@ def cmd_from_dd(args) -> int:
             record, reason = process_document(
                 personas[row["persona_id"]], row["doc_type"], row["document"],
                 record_id, random.Random(f"{meta['seed']}:{record_id}"),
-                provenance=provenance, generation=generation_meta,
+                provenance=provenance,
+                generation={**generation_meta, "domain": row.get("domain")},
             )
             if record is not None:
                 records.append(record)
@@ -325,6 +347,9 @@ def main() -> int:
                           "checked between shards")
     gen.add_argument("--concurrency", type=int, default=8,
                      help="parallel API calls within a shard")
+    gen.add_argument("--model", default=None,
+                     help="restrict generator to one models.yaml route (e.g. "
+                          "a free NVIDIA Build model while Sarvam lang-ID stays on)")
     gen.add_argument("--nemotron-personas", action="store_true",
                      help="seed personas from nvidia/Nemotron-Personas-India "
                           "(fetch cache first: python -m indic_phi.personas.nemotron)")

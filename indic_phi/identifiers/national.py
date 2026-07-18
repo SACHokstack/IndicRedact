@@ -129,3 +129,41 @@ def generate_uan(rng: random.Random) -> str:
 
 def validate_uan(value: str) -> bool:
     return len(value) == 12 and value.isdigit() and value[0] == "1"
+
+
+# ---------------------------------------------------------------- GSTIN
+
+# GST numeric state codes (official) for our two-letter state codes
+_GST_STATE_CODES = {
+    "JK": "01", "HP": "02", "PB": "03", "CH": "04", "UK": "05", "HR": "06",
+    "DL": "07", "RJ": "08", "UP": "09", "BR": "10", "SK": "11", "AR": "12",
+    "NL": "13", "MN": "14", "MZ": "15", "TR": "16", "ML": "17", "AS": "18",
+    "WB": "19", "JH": "20", "OD": "21", "CG": "22", "MP": "23", "GJ": "24",
+    "DD": "26", "MH": "27", "KA": "29", "GA": "30", "LD": "31", "KL": "32",
+    "TN": "33", "PY": "34", "AN": "35", "TS": "36", "AP": "37", "LA": "38",
+}
+
+_GSTIN_ALPHABET = string.digits + string.ascii_uppercase  # base-36 char values
+
+
+def _gstin_check_char(body: str) -> str:
+    """Official GSTIN checksum: base-36 values, alternating x1/x2 factors,
+    sum of quotient+remainder, complement mod 36."""
+    total = 0
+    for i, ch in enumerate(body):
+        product = _GSTIN_ALPHABET.index(ch) * (2 if i % 2 else 1)
+        total += product // 36 + product % 36
+    return _GSTIN_ALPHABET[(36 - total % 36) % 36]
+
+
+def generate_gstin(rng: random.Random, state_code: str) -> str:
+    """15 chars: GST state code + PAN + entity digit + 'Z' + check char."""
+    numeric = _GST_STATE_CODES.get(state_code) or rng.choice(list(_GST_STATE_CODES.values()))
+    body = numeric + generate_pan(rng) + str(rng.randint(1, 9)) + "Z"
+    return body + _gstin_check_char(body)
+
+
+def validate_gstin(value: str) -> bool:
+    if not re.fullmatch(r"\d{2}[A-Z]{5}\d{4}[A-Z][1-9]Z[0-9A-Z]", value):
+        return False
+    return value[14] == _gstin_check_char(value[:14])

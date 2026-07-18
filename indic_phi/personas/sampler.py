@@ -85,6 +85,10 @@ def sample_persona(
     doc_surname, _ = rng.choice(wl["surnames"])
     physician = f"{wl['physician_prefix']} {doc_given} {doc_surname}"
     hospital = rng.choice(wl["hospital_patterns"]).format(district=district_native)
+    # ASHA workers are women drawn from the same name pools
+    asha_given, _ = rng.choice(wl["given_f"])
+    asha_worker = f"{asha_given} {rng.choice(wl['surnames'])[0]}"
+    village = rng.choice(wl.get("villages") or wl["localities"])
 
     address = (f"{rng.choice(wl['house_prefixes'])} {rng.randint(1, 250)}, "
                f"{rng.choice(wl['localities'])}")
@@ -116,6 +120,8 @@ def sample_persona(
             "language_native": wl["language_native"],
             "hospital_name": hospital,
             "physician_name": physician,
+            "asha_worker_name": asha_worker,
+            "village": village,
         },
     )
 

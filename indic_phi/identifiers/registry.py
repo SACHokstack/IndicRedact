@@ -72,6 +72,8 @@ GENERATORS: dict[str, Callable[[GenContext], str]] = {
     "RELATIVE_NAME": lambda c: c.persona.relative_name,
     "RELATION": lambda c: c.persona.relative_relation,
     "BIOMETRIC_REF": lambda c: f"FP-{c.rng.randint(10**5, 10**7 - 1)}",
+    "VILLAGE": lambda c: _extra(c, "village"),
+    "GSTIN": lambda c: national.generate_gstin(c.rng, c.persona.state_code),
     # ---- Layer C: clinical PHI
     "MRN": lambda c: clinical.generate_mrn(c.rng),
     "HOSPITAL_NAME": lambda c: _extra(c, "hospital_name"),
@@ -87,6 +89,11 @@ GENERATORS: dict[str, Callable[[GenContext], str]] = {
     "WEB_URL": lambda c: contact.generate_web_url(c.rng),
     "BANK_ACCOUNT": lambda c: clinical.generate_bank_account(c.rng),
     "IFSC_CODE": lambda c: clinical.generate_ifsc(c.rng),
+    "ASHA_WORKER_NAME": lambda c: _extra(c, "asha_worker_name"),
+    "BED_NUMBER": lambda c: clinical.generate_bed_number(c.rng),
+    "WARD_NUMBER": lambda c: clinical.generate_ward_number(c.rng),
+    "ENCOUNTER_ID": lambda c: clinical.generate_encounter_id(c.rng),
+    "APPOINTMENT_ID": lambda c: clinical.generate_appointment_id(c.rng),
 }
 
 VALIDATORS: dict[str, Callable[[str], bool]] = {
@@ -118,6 +125,11 @@ VALIDATORS: dict[str, Callable[[str], bool]] = {
     "ADMISSION_DATE": clinical.validate_date,
     "DISCHARGE_DATE": clinical.validate_date,
     "VISIT_DATE": clinical.validate_date,
+    "GSTIN": national.validate_gstin,
+    "BED_NUMBER": clinical.validate_bed_number,
+    "WARD_NUMBER": clinical.validate_ward_number,
+    "ENCOUNTER_ID": clinical.validate_encounter_id,
+    "APPOINTMENT_ID": clinical.validate_appointment_id,
 }
 
 

@@ -113,3 +113,44 @@ def generate_dob(rng: random.Random, age: int) -> str:
 
 def validate_date(value: str) -> bool:
     return bool(re.fullmatch(r"\d{1,2}[/.\-]\d{1,2}[/.\-]\d{4}|\d{1,2} [A-Za-z]{3} \d{4}", value))
+
+
+def generate_bed_number(rng: random.Random) -> str:
+    n = rng.randint(1, 60)
+    return rng.choice([f"Bed {n}", f"Bed No. {n}", f"B-{n}"])
+
+
+def validate_bed_number(value: str) -> bool:
+    return bool(re.fullmatch(r"(Bed( No\.)? |B-)\d{1,2}", value))
+
+
+def generate_ward_number(rng: random.Random) -> str:
+    style = rng.randint(0, 2)
+    if style == 0:
+        return f"Ward {rng.randint(1, 12)}"
+    if style == 1:
+        return f"Ward {rng.choice('ABCDE')}"
+    return f"ICU-{rng.randint(1, 4)}"
+
+
+def validate_ward_number(value: str) -> bool:
+    return bool(re.fullmatch(r"Ward ([1-9]\d?|[A-E])|ICU-[1-4]", value))
+
+
+def generate_encounter_id(rng: random.Random) -> str:
+    if rng.random() < 0.5:
+        return f"ENC-{rng.randint(2020, 2026)}-{rng.randint(1, 999999):06d}"
+    return f"ENC{rng.randint(10**6, 10**7 - 1)}"
+
+
+def validate_encounter_id(value: str) -> bool:
+    return bool(re.fullmatch(r"ENC(-\d{4}-\d{6}|\d{7})", value))
+
+
+def generate_appointment_id(rng: random.Random) -> str:
+    year, serial = rng.randint(2024, 2026), rng.randint(1, 99999)
+    return rng.choice([f"APT-{year}-{serial:05d}", f"OPD/{year}/{serial:05d}"])
+
+
+def validate_appointment_id(value: str) -> bool:
+    return bool(re.fullmatch(r"(APT-\d{4}-|OPD/\d{4}/)\d{5}", value))

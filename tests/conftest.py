@@ -31,5 +31,7 @@ def persona():
             "language_native": "हिंदी",
             "hospital_name": "जिला अस्पताल लखनऊ",
             "physician_name": "डॉ. ए. के. सिंह",
+            "asha_worker_name": "सुनीता देवी",
+            "village": "रामपुर",
         },
     )

@@ -11,8 +11,11 @@ from dataclasses import dataclass
 from .. import config
 from ..schema import Persona, Record
 from ..substitution import PLACEHOLDER_RE, find_unknown_placeholders, substitute
+from ..verification import generation_mode
 from .client import ChatClient
-from .prompts import PROMPT_VERSION, build_generator_messages, choose_placeholders
+from .prompts import (
+    PROMPT_VERSION, build_generator_messages, choose_domain, choose_placeholders,
+)
 
 log = logging.getLogger(__name__)
 
@@ -79,6 +82,7 @@ def process_document(
         generation={
             **(generation or {}),
             "prompt_version": PROMPT_VERSION,
+            "generation_mode": generation_mode(persona.language),
             "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         },
     )
@@ -103,21 +107,29 @@ def generate_record(
     record_id: str,
     provenance: set[str] | None = None,
     stats: GenerationStats | None = None,
+    placeholders: list[str] | None = None,
 ) -> Record | None:
-    """Generate one span-annotated record; None if all attempts were rejected."""
+    """Generate one span-annotated record; None if all attempts were rejected.
+
+    `placeholders` may be pre-chosen by the caller (coverage-steered batch
+    plans); otherwise sampled here."""
     stats = stats if stats is not None else GenerationStats()
-    placeholders = choose_placeholders(doc_type, rng)
+    if placeholders is None:
+        placeholders = choose_placeholders(doc_type, rng)
+    domain, scenario = choose_domain(rng)  # fixed across retries
 
     feedback = None
     for _ in range(MAX_ATTEMPTS):
         stats.attempts += 1
-        messages = build_generator_messages(persona, doc_type, placeholders, rng, feedback)
+        messages = build_generator_messages(persona, doc_type, placeholders, rng,
+                                            feedback, scenario=scenario)
         result = client.complete(messages)
 
         record, reason = process_document(
             persona, doc_type, result.text, record_id, rng,
             provenance=provenance,
-            generation={"backend": result.backend, "model": result.model},
+            generation={"backend": result.backend, "model": result.model,
+                        "domain": domain},
         )
         if record is not None:
             return record

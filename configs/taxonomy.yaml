@@ -41,6 +41,8 @@ categories:
   RELATIVE_NAME:    {layer: B, dpdp: indirect, desc: "Family member name"}
   RELATION:         {layer: B, dpdp: indirect, desc: "Family relation term (native)"}
   BIOMETRIC_REF:    {layer: B, dpdp: indirect, desc: "Reference to a biometric record"}
+  VILLAGE:          {layer: B, dpdp: indirect, desc: "Village / gram panchayat name (native script)"}
+  GSTIN:            {layer: B, dpdp: indirect, desc: "GST identification number (state code + PAN + checksum)"}
 
   # ---------------- Layer C: clinical PHI context
   MRN:                 {layer: C, dpdp: phi, desc: "Medical record number"}
@@ -56,3 +58,8 @@ categories:
   WEB_URL:             {layer: C, dpdp: phi, desc: "Patient-record web URL"}
   BANK_ACCOUNT:        {layer: C, dpdp: phi, desc: "Bank account number"}
   IFSC_CODE:           {layer: C, dpdp: phi, desc: "Bank IFSC code"}
+  ASHA_WORKER_NAME:    {layer: C, dpdp: phi, desc: "ASHA community health worker name"}
+  BED_NUMBER:          {layer: C, dpdp: phi, desc: "Inpatient bed number"}
+  WARD_NUMBER:         {layer: C, dpdp: phi, desc: "Hospital ward / ICU number"}
+  ENCOUNTER_ID:        {layer: C, dpdp: phi, desc: "Hospital encounter/visit identifier"}
+  APPOINTMENT_ID:      {layer: C, dpdp: phi, desc: "Appointment booking identifier"}

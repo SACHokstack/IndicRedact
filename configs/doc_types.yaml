@@ -1,4 +1,5 @@
-# 7 clinical document types (deck slide 8). `slice` marks the vertical-slice pair.
+# 7 clinical document types (deck slide 8). `slice` = enabled for generation
+# (all 7 since scale-out; flip one off to quarantine a misbehaving type).
 # required / optional: taxonomy categories the generator prompt asks for.
 # weight: relative frequency in the sampling plan.
 
@@ -11,46 +12,48 @@ doc_types:
                HOSPITAL_NAME, PHYSICIAN_NAME]
     optional: [AADHAAR, ABHA_NUMBER, MOBILE, ADDRESS, DISTRICT, STATE, PIN_CODE,
                DOB, RELATIVE_NAME, RELATION, OCCUPATION, MRN, INSURANCE_POLICY_ID,
-               INSURANCE_CLAIM_ID, RELIGION, CASTE_COMMUNITY]
+               INSURANCE_CLAIM_ID, RELIGION, CASTE_COMMUNITY, BED_NUMBER,
+               WARD_NUMBER, ENCOUNTER_ID]
   opd_prescription:
     slice: true
     weight: 0.22
     length_hint: "80-180 words"
     required: [PATIENT_NAME, AGE, GENDER, VISIT_DATE, PHYSICIAN_NAME, HOSPITAL_NAME]
     optional: [UHID, MOBILE, ADDRESS, PIN_CODE, PRESCRIPTION_ID, ABHA_NUMBER, DOB,
-               EMAIL, WEB_URL]
+               EMAIL, WEB_URL, APPOINTMENT_ID]
   asha_worker_note:
-    slice: false
+    slice: true
     weight: 0.12
     length_hint: "80-160 words, informal register"
-    required: [PATIENT_NAME, AGE, GENDER, DISTRICT, VISIT_DATE]
+    required: [PATIENT_NAME, AGE, GENDER, DISTRICT, VISIT_DATE, ASHA_WORKER_NAME]
     optional: [MOBILE, ADDRESS, PIN_CODE, RELATIVE_NAME, RELATION, RATION_CARD,
-               OCCUPATION, LANGUAGE_SPOKEN, RELIGION]
+               OCCUPATION, LANGUAGE_SPOKEN, RELIGION, VILLAGE]
   lab_report:
-    slice: false
+    slice: true
     weight: 0.14
     length_hint: "120-250 words, tabular values in prose"
     required: [PATIENT_NAME, AGE, GENDER, LAB_REPORT_ID, VISIT_DATE, PHYSICIAN_NAME]
-    optional: [UHID, MRN, MOBILE, DOB, HOSPITAL_NAME, WEB_URL, EMAIL]
+    optional: [UHID, MRN, MOBILE, DOB, HOSPITAL_NAME, WEB_URL, EMAIL, ENCOUNTER_ID]
   telemedicine_transcript:
-    slice: false
+    slice: true
     weight: 0.12
     length_hint: "200-350 words, dialogue turns"
     required: [PATIENT_NAME, AGE, PHYSICIAN_NAME, VISIT_DATE, MOBILE]
     optional: [GENDER, ABHA_ADDRESS, EMAIL, IP_ADDRESS, DEVICE_ID, ADDRESS, DISTRICT,
-               LANGUAGE_SPOKEN]
+               LANGUAGE_SPOKEN, APPOINTMENT_ID]
   insurance_form:
-    slice: false
+    slice: true
     weight: 0.10
     length_hint: "150-280 words, form-like fields in prose"
     required: [PATIENT_NAME, DOB, GENDER, INSURANCE_POLICY_ID, HOSPITAL_NAME,
                ADMISSION_DATE, MOBILE, ADDRESS, PIN_CODE]
     optional: [AADHAAR, PAN, INSURANCE_CLAIM_ID, BANK_ACCOUNT, IFSC_CODE, EMPLOYER,
-               EPFO_UAN, OCCUPATION, EMAIL, VEHICLE_REG, EPIC, DRIVING_LICENSE, PASSPORT]
+               EPFO_UAN, OCCUPATION, EMAIL, VEHICLE_REG, EPIC, DRIVING_LICENSE,
+               PASSPORT, GSTIN]
   referral_letter:
-    slice: false
+    slice: true
     weight: 0.08
     length_hint: "120-220 words"
     required: [PATIENT_NAME, AGE, GENDER, PHYSICIAN_NAME, HOSPITAL_NAME, VISIT_DATE]
     optional: [UHID, MRN, MOBILE, DISTRICT, STATE, ADMISSION_DATE, LANDLINE,
-               BIOMETRIC_REF, PLACE_OF_BIRTH]
+               BIOMETRIC_REF, PLACE_OF_BIRTH, WARD_NUMBER, VILLAGE]
